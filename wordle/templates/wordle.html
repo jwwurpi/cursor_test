@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Wordle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        #attempts {
+            font-size: 1.1rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        #new-game-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+
+        #new-game-btn:hover {
+            background: #45a049;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .tile {
+            width: 60px;
+            height: 60px;
+            border: 2px solid #d3d6da;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .tile.filled {
+            border-color: #878a8c;
+        }
+
+        .tile.correct {
+            background: #6aaa64;
+            border-color: #6aaa64;
+            color: white;
+        }
+
+        .tile.present {
+            background: #c9b458;
+            border-color: #c9b458;
+            color: white;
+        }
+
+        .tile.absent {
+            background: #787c7e;
+            border-color: #787c7e;
+            color: white;
+        }
+
+        .tile.shake {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .input-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #guess-input {
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 2px solid #d3d6da;
+            border-radius: 10px;
+            width: 200px;
+            text-align: center;
+            text-transform: uppercase;
+            margin-right: 10px;
+        }
+
+        #submit-btn {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+
+        #submit-btn:hover {
+            background: #1976D2;
+        }
+
+        .message {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 1.1rem;
+            font-weight: 500;
+            min-height: 30px;
+        }
+
+        .message.error {
+            color: #d32f2f;
+        }
+
+        .message.success {
+            color: #4CAF50;
+        }
+
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .game-over-content {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .game-over-content h2 {
+            margin-bottom: 20px;
+            font-size: 2rem;
+            color: #333;
+        }
+
+        .game-over-content p {
+            margin-bottom: 30px;
+            font-size: 1.2rem;
+            color: #666;
+        }
+
+        #play-again-btn {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: background 0.3s;
+        }
+
+        #play-again-btn:hover {
+            background: #1976D2;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            .tile {
+                width: 50px;
+                height: 50px;
+                font-size: 1.5rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            #guess-input {
+                width: 150px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>PYTHON WORDLE</h1>
+            <div class="game-info">
+                <span id="attempts">Attempts: 0/6</span>
+                <button id="new-game-btn">New Game</button>
+            </div>
+        </header>
+        
+        <div class="game-board" id="game-board">
+            <!-- Game grid will be generated by JavaScript -->
+        </div>
+        
+        <div class="input-section">
+            <input type="text" id="guess-input" placeholder="Enter 5-letter word" maxlength="5" autocomplete="off">
+            <button id="submit-btn">Submit</button>
+        </div>
+        
+        <div class="message" id="message"></div>
+        
+        <div class="game-over" id="game-over">
+            <div class="game-over-content">
+                <h2 id="game-result"></h2>
+                <p id="word-reveal"></p>
+                <button id="play-again-btn">Play Again</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        class WordleGame {
+            constructor() {
+                this.WORD_LENGTH = 5;
+                this.MAX_ATTEMPTS = 6;
+                this.currentRow = 0;
+                this.gameOver = false;
+                this.attempts = 0;
+                
+                this.init();
+            }
+            
+            init() {
+                this.createGameBoard();
+                this.setupEventListeners();
+                this.updateAttempts();
+            }
+            
+            createGameBoard() {
+                const gameBoard = document.getElementById('game-board');
+                gameBoard.innerHTML = '';
+                
+                for (let row = 0; row < this.MAX_ATTEMPTS; row++) {
+                    for (let col = 0; col < this.WORD_LENGTH; col++) {
+                        const tile = document.createElement('div');
+                        tile.className = 'tile';
+                        tile.dataset.row = row;
+                        tile.dataset.col = col;
+                        gameBoard.appendChild(tile);
+                    }
+                }
+            }
+            
+            setupEventListeners() {
+                document.getElementById('submit-btn').addEventListener('click', () => {
+                    this.submitGuess();
+                });
+                
+                document.getElementById('guess-input').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.submitGuess();
+                    }
+                });
+                
+                document.getElementById('new-game-btn').addEventListener('click', () => {
+                    this.newGame();
+                });
+                
+                document.getElementById('play-again-btn').addEventListener('click', () => {
+                    this.newGame();
+                });
+                
+                // Auto-uppercase input
+                document.getElementById('guess-input').addEventListener('input', (e) => {
+                    e.target.value = e.target.value.toUpperCase();
+                });
+            }
+            
+            async submitGuess() {
+                const input = document.getElementById('guess-input');
+                const guess = input.value.trim();
+                
+                if (guess.length !== this.WORD_LENGTH) {
+                    this.showMessage('Please enter exactly 5 letters!', 'error');
+                    this.shakeRow();
+                    return;
+                }
+                
+                try {
+                    const response = await fetch('/api/guess', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ guess: guess })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        this.displayGuess(guess, data.result);
+                        this.attempts = data.attempts;
+                        this.updateAttempts();
+                        
+                        if (data.won) {
+                            this.gameWon();
+                        } else if (data.game_over) {
+                            this.gameLost(data.target_word);
+                        } else {
+                            this.currentRow++;
+                            input.value = '';
+                            input.focus();
+                        }
+                    } else {
+                        this.showMessage(data.error, 'error');
+                        this.shakeRow();
+                    }
+                } catch (error) {
+                    this.showMessage('Error submitting guess. Please try again.', 'error');
+                }
+            }
+            
+            displayGuess(guess, result) {
+                for (let i = 0; i < this.WORD_LENGTH; i++) {
+                    const tile = document.querySelector(`[data-row="${this.currentRow}"][data-col="${i}"]`);
+                    tile.textContent = guess[i];
+                    tile.classList.add('filled', result[i]);
+                }
+            }
+            
+            shakeRow() {
+                for (let col = 0; col < this.WORD_LENGTH; col++) {
+                    const tile = document.querySelector(`[data-row="${this.currentRow}"][data-col="${col}"]`);
+                    tile.classList.add('shake');
+                    setTimeout(() => {
+                        tile.classList.remove('shake');
+                    }, 500);
+                }
+            }
+            
+            gameWon() {
+                this.gameOver = true;
+                this.showGameOver('Congratulations! You won!', true);
+            }
+            
+            gameLost(targetWord) {
+                this.gameOver = true;
+                this.showGameOver(`Game Over! The word was: ${targetWord}`, false);
+            }
+            
+            showGameOver(message, won) {
+                const gameOver = document.getElementById('game-over');
+                const gameResult = document.getElementById('game-result');
+                const wordReveal = document.getElementById('word-reveal');
+                
+                gameResult.textContent = won ? 'You Won!' : 'You Lost!';
+                wordReveal.textContent = message;
+                
+                gameOver.style.display = 'flex';
+            }
+            
+            showMessage(message, type = '') {
+                const messageElement = document.getElementById('message');
+                messageElement.textContent = message;
+                messageElement.className = `message ${type}`;
+                
+                setTimeout(() => {
+                    messageElement.textContent = '';
+                    messageElement.className = 'message';
+                }, 3000);
+            }
+            
+            updateAttempts() {
+                document.getElementById('attempts').textContent = `Attempts: ${this.attempts}/${this.MAX_ATTEMPTS}`;
+            }
+            
+            async newGame() {
+                try {
+                    await fetch('/api/new-game', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    });
+                    
+                    // Reset game state
+                    this.currentRow = 0;
+                    this.gameOver = false;
+                    this.attempts = 0;
+                    
+                    // Reset game board
+                    const tiles = document.querySelectorAll('.tile');
+                    tiles.forEach(tile => {
+                        tile.textContent = '';
+                        tile.className = 'tile';
+                    });
+                    
+                    // Reset input
+                    document.getElementById('guess-input').value = '';
+                    document.getElementById('guess-input').focus();
+                    
+                    // Hide game over screen
+                    document.getElementById('game-over').style.display = 'none';
+                    
+                    // Clear message
+                    this.showMessage('');
+                    
+                    this.updateAttempts();
+                } catch (error) {
+                    this.showMessage('Error starting new game. Please refresh the page.', 'error');
+                }
+            }
+        }
+        
+        // Initialize the game when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new WordleGame();
+        });
+    </script>
+</body>
+</html>
